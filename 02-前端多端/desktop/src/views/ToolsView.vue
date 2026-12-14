@@ -227,6 +227,7 @@ onMounted(async () => {
         </span>
         <button class="btn" :disabled="store.busy || downloading" @click="checkUpdate">检查更新</button>
       </div>
+      <p class="status-line">官网：duopinglian.nanyuai.top</p>
       <p v-if="updateStatus" class="status-line">{{ updateStatus }}</p>
       <template v-if="updateInfo?.hasUpdate">
         <p class="status-line">

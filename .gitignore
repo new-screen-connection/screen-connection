@@ -20,3 +20,21 @@ dist/
 
 # Vite 依赖缓存
 .vite/
+
+# 项目本地运行，保留目录内的说明与脚本。
+/12-本地运行/配置/
+/12-本地运行/依赖/
+/12-本地运行/缓存/
+/12-本地运行/数据/
+/12-本地运行/资料/
+/12-本地运行/构建产物/
+/12-本地运行/发布包/
+/12-本地运行/验收产物/
+/12-本地运行/日志/
+**/src-tauri/target/
+**/src-tauri/resources/displayplacer/displayplacer
+
+
+**/dist
+
+**/src-tauri/target

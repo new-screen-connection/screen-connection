@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+defaults:
+  run:
+    working-directory: "02-前端多端/desktop"
+
 jobs:
   repo-check:
     name: 仓库自检（版本 / JSON / JS 语法）
@@ -29,18 +33,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: src-tauri
+        working-directory: "02-前端多端/desktop/src-tauri"
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 02-前端多端/desktop/src-tauri -> target
       - name: cargo check
         run: cargo check --locked
       - name: cargo test
         run: cargo test --locked
       - name: 内嵌 C# 桥接编译检查（仅 Windows）
         if: runner.os == 'Windows'
-        working-directory: .
+        working-directory: "02-前端多端/desktop"
         run: python scripts/check_cs.py
 
   package-macos:
@@ -61,6 +67,8 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 02-前端多端/desktop/src-tauri -> target
       - name: 安装前端依赖
         run: npm ci
       - name: 构建 macOS App 与 DMG
@@ -68,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenguard-macos-${{ matrix.arch }}-${{ github.sha }}
-          path: src-tauri/target/**/release/bundle/dmg/*.dmg
+          path: "02-前端多端/desktop/src-tauri/target/**/release/bundle/dmg/*.dmg"
           if-no-files-found: error
           retention-days: 14
 
@@ -82,9 +90,11 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 02-前端多端/desktop/src-tauri -> target
       - name: 验证 Windows 签名脚本语法
         shell: pwsh
-        working-directory: .
+        working-directory: "02-前端多端/desktop"
         run: |
           $tokens = $null
           $errors = $null
@@ -124,6 +134,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenguard-windows-${{ github.sha }}
-          path: src-tauri/target/**/release/bundle/nsis/*-setup.exe
+          path: "02-前端多端/desktop/src-tauri/target/**/release/bundle/nsis/*-setup.exe"
           if-no-files-found: error
           retention-days: 14

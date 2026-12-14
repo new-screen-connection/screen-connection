@@ -205,7 +205,7 @@ def check_csharp_quote():
 def check_release_architectures():
     """Both supported Mac architectures must be included in the signed release workflow."""
     print("[6/7] 正式发布架构")
-    path = os.path.join(ROOT, ".github", "workflows", "release.yml")
+    path = os.path.join(ROOT, "..", "..", ".github", "workflows", "release.yml")
     release = open(path, encoding="utf-8").read()
     required = ("aarch64-apple-darwin", "x86_64-apple-darwin", "release-macos-${{ matrix.arch }}")
     missing = [item for item in required if item not in release]
@@ -257,7 +257,7 @@ def check_workflow_npm_scripts():
     print("[8/8] 工作流 npm 脚本引用")
     package = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8"))
     scripts = package.get("scripts", {})
-    wf_dir = os.path.join(ROOT, ".github", "workflows")
+    wf_dir = os.path.join(ROOT, "..", "..", ".github", "workflows")
     bad = []
     checked = 0
     for name in sorted(os.listdir(wf_dir)):

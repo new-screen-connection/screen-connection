@@ -33,12 +33,13 @@
   采用 ad-hoc 签名（`signingIdentity: "-"`）。这不会让软件更危险，但系统会要求首次打开时
   手动放行；应用更新后「辅助功能」授权可能需要重新添加一次。安装引导页有完整步骤。
 
-详细策略与操作手册见 [docs/SIGNING.md](docs/SIGNING.md)。
+详细策略与操作手册见 [docs/SIGNING.md](01-需求与架构设计/项目文档/SIGNING.md)。
 本项目承诺：不包含任何专有/闭源组件；付费功能如未来出现，将保持签名通道合规（整体开源）。
 
 ## 本地开发
 
 ```bash
+cd "02-前端多端/desktop"
 npm install
 npm run tauri:dev        # 开发调试（接真实后端）
 npm run build            # 前端构建 + vue-tsc 类型检查
@@ -52,11 +53,30 @@ npm run tauri:build:win  # 打 Windows NSIS 安装包
 
 ## 文档
 
-- [docs/SIGNING.md](docs/SIGNING.md) —— 签名与分发策略（零成本版）
-- [docs/DELIVERY_AND_RELEASE.md](docs/DELIVERY_AND_RELEASE.md) —— 发布流程与历史验收记录
-- [CHANGELOG.md](CHANGELOG.md) —— 更新日志
-- [PRIVACY.md](PRIVACY.md) —— 隐私说明：本机运行，不联网上报
+- [docs/SIGNING.md](01-需求与架构设计/项目文档/SIGNING.md) —— 签名与分发策略（零成本版）
+- [docs/DELIVERY_AND_RELEASE.md](01-需求与架构设计/项目文档/DELIVERY_AND_RELEASE.md) —— 发布流程与历史验收记录
+- [CHANGELOG.md](11-监控运营与迭代/CHANGELOG.md) —— 更新日志
+- [PRIVACY.md](08-测试与安全加固/PRIVACY.md) —— 隐私说明：本机运行，不联网上报
 
 ## License
 
 [MIT](LICENSE)
+
+## 工程索引
+
+本地检查与运行见 [12-本地运行](12-本地运行/README.md)，官网源码见 [官网](<02-前端多端/site/index.html>)。
+
+| 目录 | 内容 |
+| --- | --- |
+| [01-需求与架构设计](<01-需求与架构设计/README.md>) | 项目文档与历史资料。 |
+| [02-前端多端](<02-前端多端/README.md>) | Vue、Tauri 和打包资源在 `desktop/`，官网源码在 `site/`。 |
+| [03-API 网关](<03-API 网关/README.md>) | 桌面命令通过 Tauri IPC 暴露，注册入口为 02 层桌面工程的 `src-tauri/src/lib.rs`。 |
+| [04-后端业务与 Agent 服务](<04-后端业务与 Agent 服务/README.md>) | Rust 原生宿主和平台实现随 Tauri 桌面工程保存在 `src-tauri/src/`。 |
+| [05-中间件与通信](<05-中间件与通信/README.md>) | 前端调用封装与原生桥接随 02 层桌面工程维护。 |
+| [06-存储层](<06-存储层/README.md>) | 应用配置与桌面预设通过平台应用数据目录存储。 |
+| [07-AI 模型层](<07-AI 模型层/README.md>) | 当前独立模型服务预留；桌面端已有 Agent 界面及调用随主工程维护。 |
+| [08-测试与安全加固](<08-测试与安全加固/README.md>) | 隐私说明见此目录。仓库自检和平台验收脚本在 02 层桌面工程的 `scripts/`。 |
+| [09-容器化与 CI／CD](<09-容器化与 CI／CD/README.md>) | GitHub Actions 位于仓库根目录的 `.github/workflows/`。 |
+| [10-部署上架](<10-部署上架/README.md>) | 安装指引由 02 层官网发布，NSIS 与 macOS 的打包入口随桌面工程维护。 |
+| [11-监控运营与迭代](<11-监控运营与迭代/README.md>) | 版本变更在 `CHANGELOG.md`。 |
+| [12-本地运行](<12-本地运行/README.md>) | 构建产物、历史参考仓库与本地检查入口。 |

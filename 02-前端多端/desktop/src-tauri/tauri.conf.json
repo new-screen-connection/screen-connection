@@ -56,6 +56,7 @@
     }
   },
   "bundle": {
+    "homepage": "https://duopinglian.nanyuai.top/",
     "active": true,
     "targets": "all",
     "resources": [
@@ -67,7 +68,7 @@
     "shortDescription": "跨平台显示器控制与多屏助手",
     "longDescription": "多屏连（ScreenConnection）：跨平台显示器控制与多屏助手。DDC/CI 亮度音量、色彩同步、副屏横竖切换、双屏铺满看电影、开机自启。",
     "license": "MIT",
-    "licenseFile": "../LICENSE",
+    "licenseFile": "../../../LICENSE",
     "macOS": {
       "signingIdentity": "-",
       "entitlements": "entitlements.plist"
