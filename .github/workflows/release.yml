@@ -228,7 +228,7 @@ jobs:
           本草稿仅在 tag 已合入 main 且 macOS 与 Windows 安装包构建完成后生成。
 
           附件包含 Apple Silicon 与 Intel macOS DMG、Windows x64 NSIS 安装包及 SHA-256 校验文件。
-          校验方法与首次运行放行步骤见安装引导页：https://new-screen-connection.github.io/screen-connection/install.html
+          校验方法与首次运行放行步骤见安装引导页：https://duopinglian.nanyuai.top/install.html
 
           签名策略：macOS 为 ad-hoc 签名（未公证，首次打开需手动放行，更新后辅助功能授权可能需要重新添加）；
           Windows 产物默认未签名（SmartScreen 可能提示未知发布者），SignPath Foundation 免费签名通道接入后自动替换为已签名产物。

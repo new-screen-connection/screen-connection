@@ -18,7 +18,7 @@
 | macOS Intel | `ScreenConnection_<版本>_x86_64.dmg` |
 
 每个产物附 `.sha256` 校验文件与汇总的 `SHA256SUMS.txt`。校验方法与首次运行放行步骤见
-**[安装引导页](https://new-screen-connection.github.io/screen-connection/install.html)**。
+**[安装引导页](https://duopinglian.nanyuai.top/install.html)**。
 
 ## 代码签名策略（Code Signing Policy）
 
