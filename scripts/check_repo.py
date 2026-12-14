@@ -25,7 +25,7 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SRC = os.path.join(ROOT, "src")
 TOP_HTML = ("index.html", "panel.html", "notify.html", "panel-legacy.html")
-PRODUCT_NAME = "屏幕连接助手"
+PRODUCT_NAME = "多屏连"
 INLINE_RE = re.compile(r"<script(?P<attrs>[^>]*)>(?P<code>.*?)</script>", re.S)
 
 

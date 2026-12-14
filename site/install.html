@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101526">
-  <meta name="description" content="屏幕连接助手安装引导：macOS 与 Windows 首次运行放行步骤、SHA-256 校验方法。">
-  <title>安装引导 · 屏幕连接助手</title>
+  <meta name="description" content="多屏连安装引导：macOS 与 Windows 首次运行放行步骤、SHA-256 校验方法。">
+  <title>安装引导 · 多屏连</title>
   <link rel="icon" type="image/png" href="./icon.png">
   <style>
     :root {
@@ -76,7 +76,7 @@
 <body>
   <div class="wrap">
     <header>
-      <a class="brand" href="./index.html"><img src="./icon.png" alt=""><span>屏幕连接助手</span></a>
+      <a class="brand" href="./index.html"><img src="./icon.png" alt=""><span>多屏连</span></a>
       <h1>安装与首次运行</h1>
       <p class="lead">这个应用没有做付费签名/公证：Windows 正在接入开源免费签名通道，macOS 因未购买每年 $99 的开发者账号而不做 Apple 公证。这不会让你的电脑更危险，但系统会让你多走一步——下面每条路都只需要一次。</p>
     </header>
@@ -90,7 +90,7 @@
           <li><b>方式一：右键打开（最简单）</b><span>在「应用程序」里按住 Control 点按（或右键）应用图标，选「打开」，再在弹窗里点「打开」。</span></li>
           <li><b>方式二：系统设置放行</b><span>打开「系统设置 → 隐私与安全性」，向下找到关于本应用被拦的提示，点「仍要打开」。</span></li>
           <li><b>方式三：终端命令</b><span>复制下面这条命令到「终端」回车执行，去掉网络下载标记：</span>
-            <div class="cmd"><code id="cmd-mac">xattr -dr com.apple.quarantine "/Applications/屏幕连接助手.app"</code><button class="copy" data-copy="cmd-mac" type="button">复制</button></div>
+            <div class="cmd"><code id="cmd-mac">xattr -dr com.apple.quarantine "/Applications/多屏连.app"</code><button class="copy" data-copy="cmd-mac" type="button">复制</button></div>
           </li>
         </ul>
         <p class="why">为什么更新后「辅助功能」授权又失效了？ad-hoc 签名的应用每次更新后，系统里的旧授权可能失效——这是未公证应用更新后的正常现象，不是出了故障。删掉「系统设置 → 隐私与安全性 → 辅助功能」里的旧条目，重新添加一次即可。应用检测到这种情况时也会主动弹出说明。</p>
@@ -120,7 +120,7 @@
       </div>
     </section>
 
-    <footer>屏幕连接助手 · 开源项目（MIT）· <a href="https://github.com/new-screen-connection/screen-connection/releases">GitHub Releases</a> · <a href="https://github.com/new-screen-connection/screen-connection/blob/main/docs/SIGNING.md">签名策略</a></footer>
+    <footer>多屏连 · 开源项目（MIT）· <a href="https://github.com/new-screen-connection/screen-connection/releases">GitHub Releases</a> · <a href="https://github.com/new-screen-connection/screen-connection/blob/main/docs/SIGNING.md">签名策略</a></footer>
   </div>
 
   <script>

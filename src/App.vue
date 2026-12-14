@@ -88,9 +88,9 @@ onMounted(async () => {
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
-        <img class="brand-mark" :src="appIcon" alt="屏幕连接助手" />
+        <img class="brand-mark" :src="appIcon" alt="多屏连" />
         <div class="brand-text">
-          <div class="brand-name">屏幕连接助手</div>
+          <div class="brand-name">多屏连</div>
         </div>
       </div>
 

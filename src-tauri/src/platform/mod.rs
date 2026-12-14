@@ -632,7 +632,7 @@ pub fn render_health_markdown(
         "macos" => "macOS",
         other => other,
     };
-    let mut m = String::from("# 屏幕连接助手 · 显示体检报告\n\n");
+    let mut m = String::from("# 多屏连 · 显示体检报告\n\n");
     if include_serial {
         m.push_str("> 注意：本报告包含设备序列号，请勿公开分享。\n\n");
     }
@@ -762,7 +762,7 @@ pub fn render_health_markdown(
 
     m.push_str("---\n\n");
     m.push_str(&format!(
-        "由 屏幕连接助手 v{} 生成 · 下载与反馈：https://github.com/new-screen-connection/screen-connection\n",
+        "由 多屏连 v{} 生成 · 下载与反馈：https://github.com/new-screen-connection/screen-connection\n",
         r.app_version
     ));
     m
@@ -1450,7 +1450,7 @@ mod markdown_tests {
     #[test]
     fn default_export_redacts_paths_and_omits_serial() {
         let md = render_health_markdown(&sample_report(), &[], false);
-        assert!(md.contains("# 屏幕连接助手 · 显示体检报告"));
+        assert!(md.contains("# 多屏连 · 显示体检报告"));
         assert!(md.contains("显示器 1：Mi Monitor"));
         // 隐私断言：用户名、内核路径不得出现；序列号行必须是「未输出」
         assert!(!md.contains("zhangsan"), "用户名泄漏：{}", md);
@@ -1458,7 +1458,7 @@ mod markdown_tests {
         assert!(!md.contains("e6f07b5f"), "设备路径泄漏：{}", md);
         assert!(!md.contains('\\'), "脱敏后不应残留反斜杠：{}", md);
         assert!(md.contains("未输出（不含设备序列号）"));
-        assert!(md.contains("由 屏幕连接助手 v0.3.0 生成"));
+        assert!(md.contains("由 多屏连 v0.3.0 生成"));
     }
 
     #[test]

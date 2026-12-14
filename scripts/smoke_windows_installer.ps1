@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Stop'
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 $installDir = Join-Path $env:RUNNER_TEMP ("screenguard-smoke-" + [guid]::NewGuid().ToString('N'))
-# 主程序文件名跟随 productName（当前为中文“屏幕连接助手.exe”），不硬编码，按“目录里唯一的非卸载器 exe”识别
+# 主程序文件名跟随 productName（当前为中文“多屏连.exe”），不硬编码，按“目录里唯一的非卸载器 exe”识别
 $appExe = $null
 $appProcess = $null
 $uninstaller = $null

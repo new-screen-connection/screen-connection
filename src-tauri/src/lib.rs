@@ -2795,7 +2795,7 @@ pub fn run() {
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().expect("no icon").clone())
-                .tooltip("屏幕守护")
+                .tooltip("多屏连")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app_handle, event| match event.id.as_ref() {

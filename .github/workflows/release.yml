@@ -236,7 +236,7 @@ jobs:
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
-            gh release edit "$TAG" --draft --title "屏幕连接助手 $TAG" --notes-file "$notes"
+            gh release edit "$TAG" --draft --title "多屏连 $TAG" --notes-file "$notes"
           else
-            gh release create "$TAG" release-assets/* --draft --verify-tag --title "屏幕连接助手 $TAG" --notes-file "$notes"
+            gh release create "$TAG" release-assets/* --draft --verify-tag --title "多屏连 $TAG" --notes-file "$notes"
           fi

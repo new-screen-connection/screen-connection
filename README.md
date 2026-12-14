@@ -1,9 +1,9 @@
-# 屏幕连接助手 · ScreenConnection
+# 多屏连 · ScreenConnection
 
 外接屏的体检医生 + 工位开关：显示器亮度音量、色彩同步、布局编排、屏幕体检与一键修复。
 跨平台（macOS + Windows），Tauri 2 + Rust + Vue 3，本机运行，无账号、无遥测、无云同步。
 
-> 名称对应关系：用户看到的叫「屏幕连接助手」（窗口标题、安装名、快捷方式），
+> 名称对应关系：用户看到的叫「多屏连」（窗口标题、安装名、快捷方式），
 > 系统里注册的标识仍是 `com.nanyu.screenguard`（保持 macOS 辅助功能授权连续，不可改动），
 > 仓库与构建产物名沿用 `screen-connection` / `ScreenConnection`（ASCII，便于 CI 与下载链接）。
 

@@ -300,7 +300,7 @@ onMounted(async () => {
     <header class="p-head">
       <img class="p-icon" :src="appIcon" alt="" />
       <div class="p-title">
-        <strong>屏幕连接助手</strong>
+        <strong>多屏连</strong>
       </div>
       <div class="p-head-btns">
         <button class="p-btn ghost icon-btn" :title="theme === 'dark' ? '切换白天模式' : '切换夜晚模式'" @click="flipTheme">

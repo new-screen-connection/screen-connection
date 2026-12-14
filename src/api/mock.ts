@@ -603,7 +603,7 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
       } as T;
     case 'health_report_markdown':
       return (
-        '# 屏幕连接助手 · 显示体检报告\n\n' +
+        '# 多屏连 · 显示体检报告\n\n' +
         '| 项目 | 内容 |\n| --- | --- |\n' +
         '| 生成时间 | 2026-11-04 17:40:00 |\n' +
         '| 平台 | Windows 11 专业版 10.0.26100 |\n' +

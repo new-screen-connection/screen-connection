@@ -3358,7 +3358,7 @@ fn accessibility_error(raw: &str) -> String {
     if low.contains("-25211") || low.contains("-1743") || low.contains("assistive access")
         || low.contains("not authorized") || low.contains("accessibility")
     {
-        format!("macOS 尚未授予窗口控制权限。请到「系统设置 → 隐私与安全性 → 辅助功能」允许 ScreenGuard；若系统询问自动化控制，也请允许它控制 System Events。系统返回：{}", raw.trim())
+        format!("macOS 尚未授予窗口控制权限。请到「系统设置 → 隐私与安全性 → 辅助功能」允许多屏连；若系统询问自动化控制，也请允许它控制 System Events。系统返回：{}", raw.trim())
     } else {
         raw.trim().to_string()
     }
@@ -3675,7 +3675,7 @@ end tell
 "#, std::process::id());
     let active = run_system_events(&script)?;
     if active == "SELF" {
-        return Err("ScreenGuard 当前在前台，无法可靠判断你原先选中的窗口。请在「窗口选择」中刷新列表、选中目标窗口后铺满。".into());
+        return Err("多屏连当前在前台，无法可靠判断你原先选中的窗口。请在「窗口选择」中刷新列表、选中目标窗口后铺满。".into());
     }
     let chosen = active.strip_prefix("T|")
         .ok_or_else(|| format!("无法定位前台应用窗口：{}", active))?

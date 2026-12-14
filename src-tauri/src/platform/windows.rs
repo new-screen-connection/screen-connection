@@ -4693,7 +4693,7 @@ fn foreground_is_self() -> Option<&'static str> {
         let mut pid: u32 = 0;
         GetWindowThreadProcessId(h, &mut pid);
         if pid == std::process::id() {
-            Some("当前前台是屏幕连接助手自己的窗口，已直接阻止铺满（铺满自己会导致窗口错乱）。请先切到要铺满的视频/播放器窗口，或用「选择窗口」挑一个别的窗口")
+            Some("当前前台是多屏连自己的窗口，已直接阻止铺满（铺满自己会导致窗口错乱）。请先切到要铺满的视频/播放器窗口，或用「选择窗口」挑一个别的窗口")
         } else {
             None
         }
@@ -5677,7 +5677,7 @@ pub fn diag_scan() -> Result<String, String> {
         .unwrap_or_default();
     let (mut nok, mut nwarn, mut nbad) = (0u32, 0u32, 0u32);
     let mut o = String::new();
-    o.push_str("屏幕守护 · 一键检测报告\n");
+    o.push_str("多屏连 · 一键检测报告\n");
     o.push_str(&format!("时间：{}\n", ts));
     o.push_str("标记：[正常] 没问题 / [警告] 能用但要留意 / [问题] 需要处理\n");
 
@@ -7652,7 +7652,7 @@ mod health_tests {
     fn health_md_smoke() {
         let md = crate::platform::health_report_markdown_impl(false).expect("导出失败");
         assert!(
-            md.starts_with("# 屏幕连接助手 · 显示体检报告"),
+            md.starts_with("# 多屏连 · 显示体检报告"),
             "标题不符"
         );
         assert!(
@@ -7660,7 +7660,7 @@ mod health_tests {
             "默认导出不应残留任何反斜杠路径"
         );
         assert!(md.contains("未输出（不含设备序列号）"));
-        assert!(md.contains("由 屏幕连接助手 v"));
+        assert!(md.contains("由 多屏连 v"));
         println!("{}", md);
     }
 
