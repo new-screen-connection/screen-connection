@@ -1,8 +1,8 @@
 import { createApp } from 'vue';
 import PanelApp from './PanelApp.vue';
-import { initTheme } from '../theme';
-import '../styles/tokens.css';
-import '../styles/chat.css';
+import { initTheme } from '@shared/theme';
+import '@shared/styles/tokens.css';
+import '@shared/styles/chat.css';
 import './panel.css';
 
 initTheme();

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import type { DisplayInfo } from '../types';
-import { invoke } from '../api/tauri';
-import { act, store } from '../store';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
-import DisplayCard from '../components/DisplayCard.vue';
+import type { DisplayInfo } from '@shared/types';
+import { invoke } from '@shared/api/tauri';
+import { act, store } from '@shared/store';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
+import ToggleSwitch from '@shared/components/ToggleSwitch.vue';
+import DisplayCard from '@shared/components/DisplayCard.vue';
 
 const displays = ref<DisplayInfo[]>([]);
 const loading = ref(true);
@@ -114,8 +114,9 @@ onMounted(async () => {
       </template>
       <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted)">
         <Icon name="keyboard" :size="16" />
-        <span>检测到设备接入或断开时自动待机 / 唤醒，快捷键</span>
+        <span>检测到设备接入或断开时自动待机 / 唤醒；按</span>
         <span class="keycap">{{ hotkey || '未注册' }}</span>
+        <span>随时待机 / 唤醒全部屏幕</span>
       </div>
     </Card>
 

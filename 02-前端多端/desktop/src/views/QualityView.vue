@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import type { DisplayInfo } from '../types';
-import { invoke } from '../api/tauri';
-import { parseHdrStates } from '../api/hdr';
-import { act, offerAdminRelaunch, store } from '../store';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
+import type { DisplayInfo } from '@shared/types';
+import { invoke } from '@shared/api/tauri';
+import { parseHdrStates } from '@shared/api/hdr';
+import { act, offerAdminRelaunch, store } from '@shared/store';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
 
 const COLOR_SPACES = [
   { v: 'sRGB', label: 'sRGB（网络 / 通用）' },

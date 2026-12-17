@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 主窗口的 Agent 对话视图：全高聊天窗 + 能力说明 */
-import ChatPanel from '../components/ChatPanel.vue';
+import ChatPanel from '@shared/components/ChatPanel.vue';
 </script>
 
 <template>

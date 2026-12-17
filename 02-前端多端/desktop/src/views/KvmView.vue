@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { invoke, listenEvent, errText } from '../api/tauri';
-import { act, store } from '../store';
-import { CMD, KVM_SOURCES } from '../types';
-import type { KvmDevices, KvmEvent, KvmSwitchReport } from '../types';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
+import { invoke, listenEvent, errText } from '@shared/api/tauri';
+import { act, store } from '@shared/store';
+import { CMD, KVM_SOURCES } from '@shared/types';
+import type { KvmDevices, KvmEvent, KvmSwitchReport } from '@shared/types';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
 
 const devices = ref<KvmDevices | null>(null);
 const pairingCode = ref(''); // 本机生成的待输配对码

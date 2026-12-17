@@ -5,13 +5,13 @@
  * 复杂配置仍放主窗口，这里只保留"一眼可达"的能力。
  */
 import { computed, nextTick, onMounted, ref } from 'vue';
-import { invoke, isTauri, listenEvent, errText } from '../api/tauri';
-import { parseHdrStates } from '../api/hdr';
-import { sendVCP } from '../api/vcp';
-import { currentTheme, toggleTheme, type ThemeMode } from '../theme';
-import type { DisplayInfo, SystemAudio } from '../types';
-import ChatPanel from '../components/ChatPanel.vue';
-import Icon from '../components/Icon.vue';
+import { invoke, isTauri, listenEvent, errText } from '@shared/api/tauri';
+import { parseHdrStates } from '@shared/api/hdr';
+import { sendVCP } from '@shared/api/vcp';
+import { currentTheme, toggleTheme, type ThemeMode } from '@shared/theme';
+import type { DisplayInfo, SystemAudio } from '@shared/types';
+import ChatPanel from '@shared/components/ChatPanel.vue';
+import Icon from '@shared/components/Icon.vue';
 import appIcon from '../assets/app-icon.png';
 
 interface PowerRow {

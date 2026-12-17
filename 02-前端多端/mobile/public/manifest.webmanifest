@@ -1,0 +1,20 @@
+{
+  "name": "多屏连",
+  "short_name": "多屏连",
+  "description": "随身控制台：手机查看显示器状态、调亮度音量、一键切换场景档、体检与排障。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101526",
+  "theme_color": "#101526",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

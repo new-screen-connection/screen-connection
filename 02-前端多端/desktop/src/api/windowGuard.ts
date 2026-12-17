@@ -3,7 +3,7 @@
 // 持续偏离按 DPI 折算的期望值——无论根因是物理尺寸被写错，还是 WebView2 的
 // devicePixelRatio 与宿主失同步（用户看到的「画面变宽/内容溢出」）——都属异常，
 // 调 resync_main_window 修复；修不好逐级升级（抖动重排 → 重载渲染器）。
-import { invoke } from './tauri';
+import { invoke } from '@shared/api/tauri';
 
 interface WindowGeometry {
   phys_w: number;

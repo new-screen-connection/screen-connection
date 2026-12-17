@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import type { BatteryInfo } from '../types';
-import { invoke } from '../api/tauri';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
+import type { BatteryInfo } from '@shared/types';
+import { invoke } from '@shared/api/tauri';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
 
 const batteries = ref<BatteryInfo[]>([]);
 const loading = ref(true);

@@ -1,7 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
-import './styles/tokens.css';
+import '@shared/styles/tokens.css';
 import './styles/main.css';
-import './styles/chat.css';
+import '@shared/styles/chat.css';
 
 createApp(App).mount('#app');

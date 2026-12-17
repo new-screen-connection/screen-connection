@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { invoke, listenEvent, isTauri } from '../api/tauri';
-import { act, store } from '../store';
-import { CMD, REPAIR_LABELS } from '../types';
-import type { RepairOutcome, UpdateInfo } from '../types';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
+import { invoke, listenEvent, isTauri } from '@shared/api/tauri';
+import { act, store } from '@shared/store';
+import { CMD, REPAIR_LABELS } from '@shared/types';
+import type { RepairOutcome, UpdateInfo } from '@shared/types';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
 
 const diagOut = ref('');
 const diagWhen = ref('尚未检测');

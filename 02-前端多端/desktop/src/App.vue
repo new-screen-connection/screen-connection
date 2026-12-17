@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { store, setStatus, dismissError, offerAdminRelaunch } from './store';
-import { invoke, isTauri, listenEvent } from './api/tauri';
+import { store, setStatus, dismissError, offerAdminRelaunch } from '@shared/store';
+import { invoke, isTauri, listenEvent } from '@shared/api/tauri';
 import { startWindowGuard } from './api/windowGuard';
-import { currentTheme, initTheme, toggleTheme, type ThemeMode } from './theme';
-import Icon from './components/Icon.vue';
+import { currentTheme, initTheme, toggleTheme, type ThemeMode } from '@shared/theme';
+import Icon from '@shared/components/Icon.vue';
 import appIcon from './assets/app-icon.png';
 import OverviewView from './views/OverviewView.vue';
 import HealthView from './views/HealthView.vue';

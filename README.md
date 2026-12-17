@@ -1,7 +1,7 @@
 # 多屏连 · ScreenConnection
 
 外接屏的体检医生 + 工位开关：显示器亮度音量、色彩同步、布局编排、屏幕体检与一键修复。
-跨平台（macOS + Windows），Tauri 2 + Rust + Vue 3，本机运行，无账号、无遥测、无云同步。
+跨平台（macOS + Windows 桌面端 + 手机端 H5 随身控制台），Tauri 2 + Rust + Vue 3，本机运行，无账号、无遥测、无云同步。
 
 > 名称对应关系：用户看到的叫「多屏连」（窗口标题、安装名、快捷方式），
 > 系统里注册的标识仍是 `com.nanyu.screenguard`（保持 macOS 辅助功能授权连续，不可改动），
@@ -47,7 +47,17 @@ cd src-tauri && cargo check   # 后端检查
 npm run tauri:build:win  # 打 Windows NSIS 安装包
 ```
 
-- 新增后端命令需三处登记：`lib.rs` 的 `generate_handler!`、`src/types.ts` 的 CMD 表、`src/api/mock.ts` 分支。
+手机端（移动优先 H5 / PWA，与桌面端共用 `02-前端多端/shared/src`）：
+
+```bash
+cd "02-前端多端/mobile"
+npm install
+npm run dev        # 5174 端口，监听局域网便于手机真机访问
+npm run build      # 类型检查 + 构建到 dist/
+```
+
+- 新增后端命令需三处登记：`lib.rs` 的 `generate_handler!`、`02-前端多端/shared/src/types.ts` 的 CMD 表、`02-前端多端/shared/src/api/mock.ts` 分支。
+- 通用类型、命令通道、组件与主题在 `02-前端多端/shared/`；手机端功能划分见 [手机端说明](02-前端多端/mobile/README.md)。
 - 跨平台：新能力需同时实现 Windows/macOS，或在 `platform/mod.rs` 给出可读存根，禁止假装成功。
 - 仓库自检：`python scripts/check_repo.py`（版本一致性、品牌统一、签名配置、脚本语法）。
 
@@ -69,7 +79,7 @@ npm run tauri:build:win  # 打 Windows NSIS 安装包
 | 目录 | 内容 |
 | --- | --- |
 | [01-需求与架构设计](<01-需求与架构设计/README.md>) | 项目文档与历史资料。 |
-| [02-前端多端](<02-前端多端/README.md>) | Vue、Tauri 和打包资源在 `desktop/`，官网源码在 `site/`。 |
+| [02-前端多端](<02-前端多端/README.md>) | 桌面端在 `desktop/`，手机端 H5 在 `mobile/`，两端共用代码在 `shared/`，官网源码在 `site/`。 |
 | [03-API 网关](<03-API 网关/README.md>) | 桌面命令通过 Tauri IPC 暴露，注册入口为 02 层桌面工程的 `src-tauri/src/lib.rs`。 |
 | [04-后端业务与 Agent 服务](<04-后端业务与 Agent 服务/README.md>) | Rust 原生宿主和平台实现随 Tauri 桌面工程保存在 `src-tauri/src/`。 |
 | [05-中间件与通信](<05-中间件与通信/README.md>) | 前端调用封装与原生桥接随 02 层桌面工程维护。 |

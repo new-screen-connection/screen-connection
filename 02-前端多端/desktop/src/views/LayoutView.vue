@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { invoke, listenEvent } from '../api/tauri';
-import { act, setStatus, store } from '../store';
-import { CMD } from '../types';
-import type { ApplyReport, AutoConfig, AutoEvent, Profile, ProfileMatch } from '../types';
-import Card from '../components/Card.vue';
-import Icon from '../components/Icon.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import { invoke, listenEvent } from '@shared/api/tauri';
+import { act, setStatus, store } from '@shared/store';
+import { CMD } from '@shared/types';
+import type { ApplyReport, AutoConfig, AutoEvent, Profile, ProfileMatch } from '@shared/types';
+import Card from '@shared/components/Card.vue';
+import Icon from '@shared/components/Icon.vue';
+import ToggleSwitch from '@shared/components/ToggleSwitch.vue';
 
 const windows = ref<string[]>([]);
 const spanTarget = ref('');
@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
 // ---------- 配置跨设备迁移（P1-3） ----------
 
 import qrcode from 'qrcode-generator';
-import type { MigrateImportReport, MigratePreview } from '../types';
+import type { MigrateImportReport, MigratePreview } from '@shared/types';
 
 /** 二维码容量阈值（字节），超出提示改用文本/文件方式 */
 const QR_MAX_BYTES = 800;
