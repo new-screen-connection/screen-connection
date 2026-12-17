@@ -71,6 +71,9 @@ jobs:
       - name: 安装前端依赖
         run: npm ci
       - name: 构建未签名 ${{ matrix.arch }} Mac App 与 DMG
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri:build -- --target ${{ matrix.target }}
       - name: 验证未签名 DMG 镜像完整性
         shell: bash
@@ -98,6 +101,12 @@ jobs:
             cd release-assets
             shasum -a 256 "$name"
           ) > "release-assets/$name.sha256"
+          # 热更新产物：tauri-plugin-updater 在 macOS 上更新的是 .app.tar.gz + .sig
+          upd=(src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz)
+          test "${#upd[@]}" -eq 1
+          upd_name="ScreenConnection_${GITHUB_REF_NAME#v}_${{ matrix.arch }}.app.tar.gz"
+          cp "${upd[0]}" "release-assets/$upd_name"
+          cp "${upd[0]}.sig" "release-assets/$upd_name.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos-${{ matrix.arch }}
@@ -150,6 +159,9 @@ jobs:
       - name: 安装前端依赖
         run: npm ci
       - name: 构建 Windows x64 安装包
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run build:win
       - name: 审计 Visual C++ Redistributable 导入（Windows 10+）
         shell: pwsh
@@ -171,6 +183,10 @@ jobs:
           Copy-Item $files[0].FullName $dest
           $hash = (Get-FileHash $dest -Algorithm SHA256).Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText(($dest + '.sha256'), "$hash  $name`n", [System.Text.Encoding]::ASCII)
+          # 热更新签名（tauri-plugin-updater 校验用）
+          $sig = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe.sig | Select-Object -First 1
+          if (-not $sig) { throw "热更新签名文件不存在：*-setup.exe.sig" }
+          Copy-Item $sig.FullName ($dest + '.sig')
       - name: 标记签名状态
         shell: pwsh
         run: echo "[sign] 未配置代码签名，本次 Windows 产物为未签名版本；接入 SignPath Foundation 后由 sign-windows-installer 任务签名。"
@@ -227,6 +243,46 @@ jobs:
           cd release-assets
           cat *.sha256 > SHA256SUMS.txt
           shasum -a 256 -c SHA256SUMS.txt
+      - name: 生成热更新清单 latest.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          assets = Path("release-assets")
+          tag = os.environ["TAG"]
+          version = tag.lstrip("v")
+          repo = os.environ.get("GITHUB_REPOSITORY", "new-screen-connection/screen-connection")
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+          mapping = {
+              "windows-x86_64": f"ScreenConnection_{version}_x64-setup.exe",
+              "darwin-aarch64": f"ScreenConnection_{version}_aarch64.app.tar.gz",
+              "darwin-x86_64": f"ScreenConnection_{version}_x86_64.app.tar.gz",
+          }
+          platforms = {}
+          for platform, name in mapping.items():
+              asset = assets / name
+              sig = assets / f"{name}.sig"
+              if not asset.exists() or not sig.exists():
+                  raise SystemExit(f"缺少热更新产物或签名：{name}")
+              platforms[platform] = {
+                  "signature": sig.read_text(encoding="utf-8").strip(),
+                  "url": f"{base}/{name}",
+              }
+          manifest = {
+              "version": version,
+              "notes": "多屏连 " + tag + " 更新",
+              "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          (assets / "latest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          print(json.dumps({k: manifest[k] for k in ("version", "pub_date", "platforms")}, ensure_ascii=False))
+          PY
       - name: 创建或更新草稿 Release
         env:
           GH_TOKEN: ${{ github.token }}

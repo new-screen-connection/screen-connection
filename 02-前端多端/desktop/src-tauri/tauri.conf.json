@@ -5,7 +5,7 @@
   "identifier": "com.nanyu.screenguard",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://127.0.0.1:5173",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
   },
@@ -21,7 +21,8 @@
         "minWidth": 420,
         "minHeight": 520,
         "resizable": true,
-        "center": true
+        "center": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --no-sandbox"
       },
       {
         "label": "panel",
@@ -34,7 +35,8 @@
         "visible": false,
         "skipTaskbar": true,
         "resizable": false,
-        "shadow": true
+        "shadow": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --no-sandbox"
       },
       {
         "label": "notify",
@@ -48,7 +50,8 @@
         "skipTaskbar": true,
         "resizable": false,
         "focus": false,
-        "shadow": false
+        "shadow": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --no-sandbox"
       }
     ],
     "security": {
@@ -58,6 +61,7 @@
   "bundle": {
     "homepage": "https://duopinglian.nanyuai.top/",
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "resources": [
       "resources/displayplacer/"
@@ -92,6 +96,17 @@
           "English"
         ],
         "installerHooks": "./installer-hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhCQUU1QzY1MEJCMjRBODIKUldTQ1NySUxaVnl1aXlSa2R5d09yOHEyRGtndEYxTEZ6R2JFRlRKNGJaRWs4WEI4RVFkanlZeWwK",
+      "endpoints": [
+        "https://github.com/new-screen-connection/screen-connection/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "quiet"
       }
     }
   }

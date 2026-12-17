@@ -10,6 +10,7 @@
     "prebuild": "node tools/fetch-displayplacer.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
+    "tauri:dev:win": "set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333 --no-sandbox --disable-gpu-sandbox&& tauri dev",
     "tauri:build": "tauri build",
     "tauri:build:win": "tauri build --bundles nsis",
     "build:win": "tauri build --bundles nsis"

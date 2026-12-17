@@ -1000,39 +1000,16 @@ async fn restore_defaults(app: tauri::AppHandle) -> Result<String, String> {
     r
 }
 
-/// 应用内更新：检查 GitHub 最新版本（不再跳转网页，用户要求）
+/// 应用内热更新：检查更新源（GitHub Release latest.json）是否有新版本
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle) -> Result<updater::UpdateInfo, String> {
-    let current = app.package_info().version.to_string();
-    tauri::async_runtime::spawn_blocking(move || updater::update_check_impl(current))
-        .await
-        .map_err(|e| format!("后台任务失败：{}", e))?
+    updater::update_check_impl(app).await
 }
 
-/// 应用内更新：流式下载安装包（每 2MiB 发一次 update-progress 事件）
+/// 应用内热更新：下载 → 校验签名 → 静默安装并重启（进度走 update-progress 事件）
 #[tauri::command]
-async fn update_download(
-    app: tauri::AppHandle,
-    url: String,
-    size: u64,
-) -> Result<String, String> {
-    let h = app.clone();
-    tauri::async_runtime::spawn_blocking(move || updater::update_download_impl(h, url, size))
-        .await
-        .map_err(|e| format!("后台任务失败：{}", e))?
-}
-
-/// 应用内更新：启动安装程序并退出本应用（先做退出还原）
-#[tauri::command]
-fn update_install(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    updater::update_install_impl(&path)?;
-    let a = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(600));
-        revert_before_exit();
-        a.exit(0);
-    });
-    Ok(())
+async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
+    updater::update_install_impl(app).await
 }
 
 /// 应用状态（是否退出还原 / 选定的音频端点 / 基线摘要）
@@ -2751,6 +2728,8 @@ pub fn run() {
         }))
         // B3：导出设置用的系统「另存为」对话框
         .plugin(tauri_plugin_dialog::init())
+        // 官方热更新插件：读取 tauri.conf.json 的 plugins.updater 配置（endpoints + 公钥）
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             use tauri::menu::{Menu, MenuItem};
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -2893,7 +2872,6 @@ pub fn run() {
             get_platform,
             get_version,
             update_check,
-            update_download,
             update_install,
             write_text_file,
             open_external_page,

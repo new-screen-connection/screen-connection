@@ -77,11 +77,38 @@ ad-hoc 签名的 designated requirement 不稳定，**每次版本更新后**，
 - release workflow 中签名相关 secret / vars 缺失时走「跳过 + 明确警告」分支，构建不失败。
 - 环境变量清单：`SIGNPATH_ENABLED`（vars）、`SIGNPATH_API_TOKEN`（secret，接入后才有）、
   `APPLE_SIGNING_IDENTITY`（可选，覆盖 ad-hoc）。文档与 CI 读取的名字保持一致。
+- 热更新构建必须注入 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+  （GitHub Actions secrets，已在仓库配置）；缺失时 `createUpdaterArtifacts: true` 会让
+  `tauri build` 直接失败。CI 的 macOS / Windows 打包任务同样注入这两个 secret。
+
+## 应用内热更新（tauri-plugin-updater）
+
+2026-12-17 起按用户要求接入 Tauri 官方热更新。它与上面的系统代码签名相互独立：
+热更新用 minisign 公钥校验更新包，不需要 Windows Authenticode / Apple 公证。
+
+- 配置：`src-tauri/tauri.conf.json`
+  - `bundle.createUpdaterArtifacts = true`：构建时给安装包生成 `.sig` 签名；
+    macOS 额外产出 `*.app.tar.gz`（热更新实际下载的格式）。
+  - `plugins.updater.pubkey`：minisign 公钥（可公开）。
+  - `plugins.updater.endpoints`：`https://github.com/new-screen-connection/screen-connection/releases/latest/download/latest.json`。
+  - `plugins.updater.windows.installMode = "quiet"`：Windows 静默安装（`/S /UPDATE /R`）。
+- 私钥：只保存在本地 `.workbuddy/secrets/tauri-updater.key`（+ `.password`，
+  `.workbuddy/` 已被 `.git/info/exclude` 忽略）与 GitHub Actions secrets
+  `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`；**丢失私钥或密码后，
+  已发布客户端将无法再接收热更新**，请异地备份。
+- 发布：`release.yml` 在 `create-draft-release` 阶段汇总三平台 `.sig` 生成 `latest.json`
+  （`windows-x86_64`、`darwin-aarch64`、`darwin-x86_64`）并随草稿 Release 上传。
+  注意 endpoint 是 `releases/latest` —— 只有**公开发布**（非草稿/非预发布）的 Release
+  才会被客户端看到。
+- 端内流程（`src-tauri/src/updater.rs`）：`update_check` 查 `latest.json`；
+  `update_install` 下载 → 插件校验签名 → 退出还原 → `install()`（Windows 静默装完自动重启，
+  macOS 替换 `.app` 后 `app.restart()`）。
+- 版本门槛：0.4.1 及更早版本内置的是旧的「下载整包 setup.exe」逻辑，没有 updater 插件，
+  需要手动装一次带热更新的版本（0.4.2+），之后才会走热更新。
 
 ## 明确不做的事
 
 - 不购买任何证书；不注册 Apple Developer Program；不开通任何云签名付费服务。
 - 不打 .pkg；不做 Homebrew Cask（2026 年 9 月起 Homebrew 不再接受无法通过
   Gatekeeper 检查的 cask，未公证 app 这条路已关闭，若将来付费公证了再考虑）。
-- 不引入自动更新框架（Sparkle / tauri-plugin-updater），避免与未签名状态冲突。
 - 不改 identifier（会打断 macOS 辅助功能授权连续性）。

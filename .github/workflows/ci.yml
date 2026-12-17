@@ -72,6 +72,9 @@ jobs:
       - name: 安装前端依赖
         run: npm ci
       - name: 构建 macOS App 与 DMG
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri:build
       - uses: actions/upload-artifact@v4
         with:
@@ -110,6 +113,9 @@ jobs:
       - name: 安装前端依赖
         run: npm ci
       - name: 构建 Windows NSIS 安装包
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run build:win
       - name: 审计 Visual C++ Redistributable 导入（Windows 10+）
         shell: pwsh

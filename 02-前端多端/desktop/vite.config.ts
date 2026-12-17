@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [vue()],
   clearScreen: false,
   server: {
+    // 显式绑 IPv4：部分 Windows 环境（含本机）默认只听 [::1]，
+    // WebView2 解析 localhost 走 127.0.0.1 会连不上，表现为白屏
+    host: '127.0.0.1',
     port: 5173,
     strictPort: true,
   },

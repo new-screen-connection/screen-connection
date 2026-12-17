@@ -7,6 +7,36 @@
   <link rel="icon" type="image/png" href="/icon.png" />
 </head>
 <body>
+  <script>
+    // 显示链路自愈：显示器全部待机再唤醒后，WebView 可能重载了页面但模块脚本没执行成功，
+    // 表现为纯白窗口（#app 空壳）。此守护不依赖任何模块，检测到挂载点为空即重载页面。
+    // 20 秒内最多重试 3 次，正常工作时 mounted() 立即返回，无副作用。
+    (function () {
+      var KEY = '__sc_heal_at';
+      function mounted() {
+        var el = document.getElementById('app');
+        return !!(el && el.childElementCount > 0);
+      }
+      function heal() {
+        if (mounted()) {
+          try { sessionStorage.removeItem(KEY); } catch (e) {}
+          return;
+        }
+        var now = Date.now(), hits = [];
+        try { hits = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) {}
+        hits = hits.filter(function (t) { return now - t < 20000; });
+        if (hits.length >= 3) return;
+        hits.push(now);
+        try { sessionStorage.setItem(KEY, JSON.stringify(hits)); } catch (e) {}
+        location.reload();
+      }
+      window.addEventListener('load', function () { setTimeout(heal, 2500); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') setTimeout(heal, 1200);
+      });
+      window.addEventListener('focus', function () { setTimeout(heal, 1200); });
+    })();
+  </script>
   <div id="app"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -318,7 +318,7 @@ const state = {
 };
 
 const results: Record<string, string> = {
-  screen_off: '已待机（动一下鼠标或按键盘即可唤醒）',
+  screen_off: '已待机（5 秒后晃动鼠标或按键盘即可唤醒）',
   screen_wake: '已唤醒屏幕',
   align_apply: '已应用推荐组合：副屏 1080P 60Hz，两屏逻辑缩放 150% / 100%',
   align_restore: '已还原两屏原始分辨率',
@@ -386,8 +386,6 @@ export async function mockInvoke<T>(cmd: string, args?: Record<string, unknown>)
         assetUrl: '',
         assetSize: 0,
       } as T;
-    case 'update_download':
-      return 'mock-setup.exe' as T;
     case 'update_install':
       return undefined as T;
     case 'span_window':

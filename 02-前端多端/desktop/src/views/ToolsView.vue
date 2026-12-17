@@ -135,21 +135,19 @@ const checkUpdate = (): void => {
   }, '正在检查更新…');
 };
 
-/** 应用内下载安装：进度走 update-progress 事件，完成后一键启动安装程序 */
+/** 应用内热更新：下载并校验签名 → 静默安装 → 应用自动重启（进度走 update-progress 事件） */
 const runUpdate = (): void => {
-  const info = updateInfo.value;
-  if (!info) return;
+  if (!updateInfo.value) return;
   void act(async () => {
     downloading.value = true;
     updateProgress.value = 0;
-    const path = await invoke<string>(CMD.updateDownload, {
-      url: info.assetUrl,
-      size: info.assetSize,
-    });
-    downloading.value = false;
-    await invoke(CMD.updateInstall, { path });
-    updateStatus.value = '安装程序已启动，应用即将退出并开始升级…';
-  }, '正在下载更新…');
+    try {
+      await invoke(CMD.updateInstall);
+      updateStatus.value = '正在安装更新，应用即将自动重启…';
+    } finally {
+      downloading.value = false;
+    }
+  }, '正在下载并安装更新…');
 };
 
 onMounted(async () => {
@@ -232,7 +230,9 @@ onMounted(async () => {
       <template v-if="updateInfo?.hasUpdate">
         <p class="status-line">
           发现新版本 <b>v{{ updateInfo.latest }}</b>
-          （安装包 {{ (updateInfo.assetSize / 1024 / 1024).toFixed(0) }} MiB）
+          <template v-if="updateInfo.assetSize > 0">
+            （安装包 {{ (updateInfo.assetSize / 1024 / 1024).toFixed(0) }} MiB）
+          </template>
         </p>
         <pre v-if="updateInfo.notes" class="output" style="max-height: 140px; overflow: auto">{{ updateInfo.notes }}</pre>
         <div v-if="downloading" class="update-progress-row">

@@ -33,6 +33,8 @@ ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 # 新实例静默退出又像「闪退」。本插件的回调负责唤出已有主窗口。
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2.8.4"
+# 官方热更新插件：校验签名、下载新版本安装包、静默安装并由应用重启
+tauri-plugin-updater = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "=0.10.1"

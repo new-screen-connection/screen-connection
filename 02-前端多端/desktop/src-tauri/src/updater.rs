@@ -1,200 +1,151 @@
-//! 应用内更新（v0.4.1）：GitHub Releases 检查 + 应用内下载 + 一键安装。
-//! 用户要求：不再跳转 GitHub 网页（有使用门槛），软件内直接检测和更新。
-//! 检测/下载用 ureq（同步阻塞，与排障助手同一依赖，不引 tokio 全家桶）。
+//! 应用内热更新：基于官方 `tauri-plugin-updater`。
+//!
+//! - 检查：读取 `tauri.conf.json` 里 `plugins.updater.endpoints` 指向的 `latest.json`
+//!   （GitHub Release 的 `releases/latest/download/latest.json`），与当前版本比较。
+//! - 安装：下载更新包 → 插件用内置公钥校验签名（Ed25519/minisign）→
+//!   Windows 调 NSIS 安装器 `/S /UPDATE /R` 静默覆盖安装并自动重新拉起应用；
+//!   macOS 替换 .app 后由 `app.restart()` 重启。
+//!
+//! 签名公钥写进 `tauri.conf.json`；私钥只在构建机 / CI secret 中（绝不入库）。
 
 use serde::Serialize;
-
-const RELEASE_API: &str = "https://api.github.com/repos/new-screen-connection/screen-connection/releases/latest";
+use tauri::AppHandle;
+use tauri_plugin_updater::UpdaterExt;
 
 #[derive(Serialize, Clone)]
 pub struct UpdateInfo {
     /// 当前安装的版本（不带 v 前缀）
     pub current: String,
-    /// GitHub 最新版本（不带 v 前缀）
+    /// 更新源最新版本（不带 v 前缀）
     pub latest: String,
     pub has_update: bool,
-    /// Release 说明（截断到 500 字符，原样展示）
+    /// 更新说明（截断到 500 字符，原样展示）
     pub notes: String,
-    /// 安装包资源名（如 xxx_x64-setup.exe）
+    /// 更新包文件名（如 ScreenConnection_0.4.2_x64-setup.exe）
     pub asset_name: String,
-    /// 下载直链
+    /// 更新包下载直链
     pub asset_url: String,
-    /// 安装包字节数（前端显示进度用）
+    /// 更新包字节数（下载前未知，为 0；前端据此隐藏体积提示）
     pub asset_size: u64,
 }
 
-fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(15))
-        // 不设整体超时：211MiB 下载在慢网络下会超过任何固定时限，
-        // 只限制连接握手，传输靠 TCP 自身的保活/超时兜底
-        .user_agent("screen-connection-updater")
+fn updater_of(app: &AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
+    app.updater_builder()
         .build()
+        .map_err(|e| format!("初始化更新器失败：{e}"))
 }
 
-/// "v0.4.1" / "0.4.1-beta" -> [0, 4, 1]
-fn version_triplets(v: &str) -> Vec<u64> {
-    let core = v.trim().trim_start_matches('v');
-    let core = core.split(['-', '+']).next().unwrap_or("0");
-    core.split('.').map(|s| s.trim().parse().unwrap_or(0)).collect()
-}
-
-fn newer_than(latest: &str, current: &str) -> bool {
-    let b = version_triplets(latest);
-    let a = version_triplets(current);
-    if a.len() < 3 || b.len() < 3 {
-        return false;
-    }
-    (b[0], b[1], b[2]) > (a[0], a[1], a[2])
-}
-
-/// 查询 GitHub Latest Release，挑出 Windows x64 NSIS 安装包（*_x64-setup.exe）
-pub fn update_check_impl(current: String) -> Result<UpdateInfo, String> {
-    let body = agent()
-        .get(RELEASE_API)
-        .call()
-        .map_err(|e| format!("访问 GitHub 失败：{}", e))?
-        .into_string()
-        .map_err(|e| format!("读取响应失败：{}", e))?;
-    let json: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("解析响应失败：{}", e))?;
-
-    let latest = json
-        .get("tag_name")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .trim_start_matches('v')
-        .to_string();
-    if latest.is_empty() {
-        return Err("GitHub 响应里没有版本号".to_string());
-    }
-
-    // 优先 x64-setup.exe（NSIS）；没有退回 msi；都没有就报错
-    let mut picked: Option<(&str, &str, u64)> = None;
-    if let Some(assets) = json.get("assets").and_then(|a| a.as_array()) {
-        for a in assets {
-            let name = a.get("name").and_then(|v| v.as_str()).unwrap_or("");
-            let url = a
-                .get("browser_download_url")
-                .and_then(|v| v.as_str())
-                .unwrap_or("");
-            let size = a.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
-            if name.is_empty() || url.is_empty() {
-                continue;
-            }
-            if (name.ends_with("_x64-setup.exe") || name.ends_with("-x64-setup.exe"))
-                && picked.is_none()
-            {
-                picked = Some((name, url, size));
-            }
+/// 查询更新源，返回是否有新版本（不下载）
+pub async fn update_check_impl(app: AppHandle) -> Result<UpdateInfo, String> {
+    let current = app.package_info().version.to_string();
+    let updater = updater_of(&app)?;
+    let update = updater.check().await.map_err(|e| format!("检查更新失败：{e}"))?;
+    match update {
+        Some(u) => {
+            let name = u
+                .download_url
+                .path_segments()
+                .and_then(|mut s| s.next_back())
+                .unwrap_or("")
+                .to_string();
+            Ok(UpdateInfo {
+                current,
+                latest: u.version.clone(),
+                has_update: true,
+                notes: u
+                    .body
+                    .clone()
+                    .unwrap_or_default()
+                    .chars()
+                    .take(500)
+                    .collect(),
+                asset_name: name,
+                asset_url: u.download_url.to_string(),
+                asset_size: 0,
+            })
         }
+        None => Ok(UpdateInfo {
+            current: current.clone(),
+            latest: current,
+            has_update: false,
+            notes: String::new(),
+            asset_name: String::new(),
+            asset_url: String::new(),
+            asset_size: 0,
+        }),
     }
-    let (asset_name, asset_url, asset_size) = picked
-        .map(|(n, u, s)| (n.to_string(), u.to_string(), s))
-        .ok_or_else(|| "最新版本没有 Windows 安装包（x64-setup.exe）".to_string())?;
-
-    let notes = json
-        .get("body")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .chars()
-        .take(500)
-        .collect::<String>();
-
-    Ok(UpdateInfo {
-        has_update: newer_than(&latest, &current),
-        current,
-        latest,
-        notes,
-        asset_name,
-        asset_url,
-        asset_size,
-    })
 }
 
-/// 流式下载安装包到 %TEMP%，每 2MiB 发一次 update-progress 事件。
-/// 返回落盘路径（update_install 用）。
-pub fn update_download_impl(
-    app: tauri::AppHandle,
-    url: String,
-    total: u64,
-) -> Result<String, String> {
-    use std::io::{Read, Write};
+/// 下载并安装更新（带 `update-progress` 进度事件）。
+///
+/// 返回 Ok 后：Windows 上插件在 `install` 里已启动安装器并退出本进程，
+/// 安装完成后 NSIS 用 `/R /ARGS` 重新拉起应用；macOS 上这里 `app.restart()`。
+pub async fn update_install_impl(app: AppHandle) -> Result<(), String> {
     use tauri::Emitter;
 
-    let dst = std::env::temp_dir().join("screen-connection-setup.exe");
-    let resp = agent()
-        .get(&url)
-        .call()
-        .map_err(|e| format!("下载失败：{}", e))?;
+    let updater = updater_of(&app)?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| format!("检查更新失败：{e}"))?
+        .ok_or_else(|| "已是最新版本，无需更新".to_string())?;
 
-    let mut reader = resp.into_reader();
-    let mut f = std::fs::File::create(&dst).map_err(|e| format!("无法写入临时目录：{}", e))?;
-    let mut buf = vec![0u8; 64 * 1024];
+    let app_progress = app.clone();
     let mut downloaded: u64 = 0;
-    let mut next_emit: u64 = 2 * 1024 * 1024;
-    loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| format!("下载中断：{}", e))?;
-        if n == 0 {
-            break;
-        }
-        f.write_all(&buf[..n])
-            .map_err(|e| format!("写入失败：{}", e))?;
-        downloaded += n as u64;
-        if downloaded >= next_emit {
-            next_emit += 2 * 1024 * 1024;
-            let _ = app.emit(
-                "update-progress",
-                serde_json::json!({ "downloaded": downloaded, "total": total.max(downloaded) }),
-            );
-        }
-    }
+    let mut next_emit: u64 = 0;
+    let bytes = update
+        .download(
+            move |chunk_len, content_len| {
+                downloaded += chunk_len as u64;
+                let total = content_len.unwrap_or(0);
+                if downloaded >= next_emit {
+                    next_emit = downloaded + 2 * 1024 * 1024;
+                    let _ = app_progress.emit(
+                        "update-progress",
+                        serde_json::json!({
+                            "downloaded": downloaded,
+                            "total": total.max(downloaded),
+                        }),
+                    );
+                }
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("下载更新失败：{e}"))?;
+
+    // 下载完成（且签名已由插件校验通过）：发出 100% 进度，再做退出还原
+    let total = bytes.len() as u64;
     let _ = app.emit(
         "update-progress",
-        serde_json::json!({ "downloaded": downloaded, "total": total.max(downloaded) }),
+        serde_json::json!({ "downloaded": total, "total": total }),
     );
-    Ok(dst.to_string_lossy().to_string())
-}
+    crate::revert_before_exit();
 
-/// 启动 NSIS 安装包（GUI 程序，不受 CREATE_NO_WINDOW 影响）。
-/// 调用方（lib.rs）负责随后退出本应用，避免文件占用。
-pub fn update_install_impl(path: &str) -> Result<(), String> {
-    let p = std::path::Path::new(path);
-    if !p.exists() {
-        return Err("安装包不存在，请重新下载".to_string());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new(p)
-            .creation_flags(0x08000000)
-            .spawn()
-            .map_err(|e| format!("启动安装程序失败：{}", e))?;
-        Ok(())
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let _ = path;
-        Err("macOS 请到 GitHub Releases 下载 DMG 手动安装".to_string())
-    }
+    // install：Windows 会启动 NSIS 安装器后直接退出进程；macOS 替换 .app 后返回
+    update
+        .install(&bytes)
+        .map_err(|e| format!("安装更新失败：{e}"))?;
+
+    // macOS / Linux：需要重启进入新版本
+    app.restart();
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
+    /// 仅保留序列化回归：正式版本比较逻辑已由 tauri-plugin-updater 承担
     #[test]
-    fn version_compare() {
-        assert!(newer_than("0.4.1", "0.4.0"));
-        assert!(newer_than("v0.5.0", "0.4.9"));
-        assert!(newer_than("1.0.0", "0.9.9"));
-        assert!(!newer_than("0.4.0", "0.4.0"));
-        assert!(!newer_than("0.3.9", "0.4.0"));
-        assert!(!newer_than("0.4.0", "0.4.1"));
-        assert!(!newer_than("", "0.4.0"));
-        assert!(!newer_than("abc", "0.4.0"));
-        assert!(newer_than("0.4.1-beta.2", "0.4.0"));
+    fn updater_info_serializes() {
+        let info = super::UpdateInfo {
+            current: "0.4.1".into(),
+            latest: "0.4.2".into(),
+            has_update: true,
+            notes: "notes".into(),
+            asset_name: "a.exe".into(),
+            asset_url: "https://example.com/a.exe".into(),
+            asset_size: 0,
+        };
+        let s = serde_json::to_string(&info).unwrap();
+        assert!(s.contains("\"has_update\":true"));
     }
 }

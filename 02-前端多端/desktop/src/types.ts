@@ -393,7 +393,6 @@ export const CMD = {
   getPlatform: 'get_platform',
   getVersion: 'get_version',
   updateCheck: 'update_check',
-  updateDownload: 'update_download',
   updateInstall: 'update_install',
   getDisplays: 'get_displays',
   getDisplayModes: 'get_display_modes',

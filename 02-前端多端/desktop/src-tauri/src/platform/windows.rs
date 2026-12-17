@@ -3106,16 +3106,25 @@ pub fn screen_off() -> Result<(), String> {
         // 必须这么做：待机会让系统产生「显示器掉线」事件，自动修复线程看到就会去修，
         // 而深度修复里含有 screen_off() —— 结果就是「鼠标一唤醒、屏又立刻黑下去」（用户实测）。
         *asleep_tick().lock().unwrap() = last_input_tick().max(1);
+        // 进入 5 秒冷却：冷却期内键鼠输入不会唤醒屏幕（看门狗发现输入就立刻重新关屏），
+        // 5 秒后的输入才允许真正唤醒（模拟睡眠的「怎么动都不醒」）。
+        *asleep_at().lock().unwrap() = Some(std::time::Instant::now());
+        ensure_standby_watchdog();
     }
     r
 }
 
 /// 是否处于「我们主动让屏幕待机」的状态。
-/// 用户一有输入（鼠标/键盘）就自动判定为已唤醒并清除标记 —— 这样唤醒后不会再被关回去。
+/// 冷却期（5 秒）内一律视为待机；冷却结束后，用户一有输入（鼠标/键盘）
+/// 就自动判定为已唤醒并清除标记 —— 这样唤醒后不会再被关回去。
 pub fn standby_state() -> bool {
     let off_at = *asleep_tick().lock().unwrap();
     if off_at == 0 {
         return false;
+    }
+    // 冷却期内：键鼠输入被看门狗立刻压回去，屏必然还黑着 → 仍视为待机
+    if asleep_at().lock().unwrap().is_some() {
+        return true;
     }
     let li = last_input_tick();
     if li != 0 && li > off_at {
@@ -3137,6 +3146,8 @@ fn screen_off_inner() -> Result<(), String> {
 
 /// 唤醒屏幕：合成一次 Shift 按键（真实输入事件，可解除系统级显示器待机）
 pub fn screen_wake() -> Result<(), String> {
+    // 若仍在冷却期：清冷却状态，由看门狗线程解除输入阻塞（BlockInput 需同线程解除）
+    *asleep_at().lock().unwrap() = None;
     let r = screen_wake_inner();
     // 唤醒（不论是我们发的还是用户动键鼠）→ 清掉「待机中」标记，自动修复恢复工作
     *asleep_tick().lock().unwrap() = 0;
@@ -4809,6 +4820,67 @@ fn asleep_tick() -> &'static Mutex<u32> {
     S.get_or_init(|| Mutex::new(0))
 }
 
+/// 待机冷却时长：进入待机后的这段时间里，键鼠输入不会把屏幕唤醒（会被立刻重新关回去）。
+const STANDBY_COOLDOWN: std::time::Duration = std::time::Duration::from_millis(5000);
+
+/// 进入待机的时刻（Some = 冷却计时中）。5 秒到期后由看门狗置回 None。
+fn asleep_at() -> &'static Mutex<Option<std::time::Instant>> {
+    static S: OnceLock<Mutex<Option<std::time::Instant>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(None))
+}
+
+fn standby_cooling() -> bool {
+    asleep_at()
+        .lock()
+        .unwrap()
+        .map(|t| t.elapsed() < STANDBY_COOLDOWN)
+        .unwrap_or(false)
+}
+
+/// 直连 user32 的关屏广播（与 SGCore::ScreenOff 等价），省去拉起 PowerShell 的 200~400ms，
+/// 供冷却看门狗快速把被输入点亮的屏重新关回去。
+fn screen_off_native() {
+    #[link(name = "user32")]
+    extern "system" {
+        fn SendMessageTimeoutW(hwnd: *mut std::ffi::c_void, msg: u32, wparam: usize, lparam: isize,
+                               flags: u32, timeout: u32, result: *mut usize) -> isize;
+    }
+    unsafe {
+        let mut out: usize = 0;
+        SendMessageTimeoutW(0xFFFF as *mut std::ffi::c_void, 0x0112, 0xF170, 2, 0x0002, 3000, &mut out);
+    }
+}
+
+/// 待机冷却看门狗（常驻线程）：待机后 5 秒内，任何键鼠输入都会把屏点亮，
+/// 看门狗每 20ms 巡检一次，发现新输入就立刻重新关屏，让屏幕在冷却期内始终保持黑
+/// （用户感受就是「怎么动都不醒」）。5 秒一到清掉冷却状态，之后的输入才允许真正唤醒屏幕。
+fn ensure_standby_watchdog() {
+    static STARTED: OnceLock<()> = OnceLock::new();
+    STARTED.get_or_init(|| {
+        std::thread::spawn(|| loop {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            let started = match *asleep_at().lock().unwrap() {
+                Some(t) => t,
+                None => continue,
+            };
+            if started.elapsed() >= STANDBY_COOLDOWN {
+                *asleep_at().lock().unwrap() = None;
+                continue;
+            }
+            let off_at = *asleep_tick().lock().unwrap();
+            if off_at == 0 {
+                continue;
+            }
+            let li = last_input_tick();
+            if li != 0 && li > off_at {
+                // 冷却期内的输入：立即压回去（重新关屏），并刷新输入时刻避免重复触发
+                screen_off_native();
+                *asleep_tick().lock().unwrap() = li;
+            }
+        });
+    });
+}
+
 fn last_input_tick() -> u32 {
     unsafe {
         let mut li = SgLastInput { cb_size: std::mem::size_of::<SgLastInput>() as u32, dw_time: 0 };
@@ -4822,18 +4894,17 @@ fn last_input_tick() -> u32 {
 
 /// 热键动作：切换全部屏幕待机 / 唤醒
 fn hotkey_toggle() {
-    // off_at != 0 → 屏处于我们主动关掉的状态 → 本次按 = 唤醒。
-    // 不能再用「off_at 之后有无新输入」判断：快捷键按键本身也是输入事件，
-    // WM_HOTKEY 派发到这里时 last_input_tick 必然 > off_at，旧逻辑永远判成
-    // 「屏幕已亮 → 该关」，快捷键只能熄屏、永远无法唤醒（实测踩过）。
-    // 「用户是否已用鼠标自行唤醒」由 standby_state()（自动修复轮询）负责清标记。
+    // off_at != 0 → 屏处于我们主动关掉的状态 → 本次按 = 唤醒（与「全部待机」同一个快捷键，
+    // 点一下待机、再点一下唤醒）。
+    // 冷却期（待机后 5 秒）内快捷键不生效：BlockInput 会把按键拦在系统外，这里再双保险。
     let off_at = *asleep_tick().lock().unwrap();
     if off_at != 0 {
+        if standby_cooling() {
+            return;
+        }
         let _ = screen_wake();
-        *asleep_tick().lock().unwrap() = 0;
     } else {
         let _ = screen_off();
-        *asleep_tick().lock().unwrap() = last_input_tick().max(1);
     }
 }
 

@@ -273,13 +273,54 @@ def check_workflow_npm_scripts():
     return ok(f"工作流共 {checked} 处 npm run 引用全部有对应脚本")
 
 
+def check_updater_config():
+    """热更新（tauri-plugin-updater）配置守护：公钥 / latest.json 端点 / 签名产物 / CI 密钥注入"""
+    print("[9/9] 热更新配置")
+    good = True
+    conf = json.load(open(os.path.join(ROOT, "src-tauri", "tauri.conf.json"), encoding="utf-8"))
+    bundle = conf.get("bundle", {})
+    if bundle.get("createUpdaterArtifacts") is True:
+        ok("bundle.createUpdaterArtifacts = true（构建时生成 .sig 签名）")
+    else:
+        good = fail(f"bundle.createUpdaterArtifacts 应为 true，当前 {bundle.get('createUpdaterArtifacts')!r}") and good
+    updater = conf.get("plugins", {}).get("updater", {})
+    pubkey = updater.get("pubkey", "")
+    if isinstance(pubkey, str) and pubkey.strip():
+        ok("plugins.updater.pubkey 已配置")
+    else:
+        good = fail("plugins.updater.pubkey 缺失（更新包签名校验公钥）") and good
+    endpoints = updater.get("endpoints", [])
+    if isinstance(endpoints, list) and any(
+        isinstance(e, str) and e.startswith("https://") and e.endswith("latest.json")
+        for e in endpoints
+    ):
+        ok("plugins.updater.endpoints 指向 https 的 latest.json")
+    else:
+        good = fail(f"plugins.updater.endpoints 缺少 latest.json 地址: {endpoints!r}") and good
+    wf_dir = os.path.join(ROOT, "..", "..", ".github", "workflows")
+    for wf in sorted(os.listdir(wf_dir)):
+        if wf not in ("release.yml", "ci.yml"):
+            continue
+        text = open(os.path.join(wf_dir, wf), encoding="utf-8").read()
+        if "TAURI_SIGNING_PRIVATE_KEY" not in text:
+            good = fail(f"{wf} 未注入 TAURI_SIGNING_PRIVATE_KEY，带签名构建会失败") and good
+        else:
+            ok(f"{wf} 已注入签名密钥 secret")
+    release = open(os.path.join(wf_dir, "release.yml"), encoding="utf-8").read()
+    if "latest.json" in release and "*-setup.exe.sig" in release:
+        ok("release.yml 会打包 .sig 并生成 latest.json")
+    else:
+        good = fail("release.yml 缺少 .sig 打包或 latest.json 生成步骤") and good
+    return good
+
+
 def main():
     print("=" * 60)
     print("screen-connection 仓库自检")
     print("=" * 60)
     good = all([check_versions(), check_bundle_refs(), check_single_app_dependencies(),
                 check_js(), check_csharp_quote(), check_release_architectures(),
-                check_brand_signing(), check_workflow_npm_scripts()])
+                check_brand_signing(), check_workflow_npm_scripts(), check_updater_config()])
     print("=" * 60)
     print("✅ 全部通过" if good else "❌ 存在问题")
     sys.exit(0 if good else 1)
