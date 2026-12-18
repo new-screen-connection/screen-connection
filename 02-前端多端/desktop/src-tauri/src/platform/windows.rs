@@ -4942,11 +4942,9 @@ pub fn hotkey_start() -> Result<String, String> {
         while GetMessageW(&mut m, std::ptr::null_mut(), 0, 0) > 0 {
             if m.message == WM_HOTKEY {
                 if m.wparam == id as usize {
-                    // 只有电源联动开启时快捷键才生效：联动关闭时按 Ctrl+Alt+L
-                    // 不做任何事（用户要求：没开联动不该把屏幕按灭）
-                    if crate::platform::power_link_on() {
-                        hotkey_toggle();
-                    }
+                    // 用户要求：Ctrl+Alt+L 始终可切换「全部待机 / 唤醒屏幕」，
+                    // 不再依赖「电源联动」开关（联动只是显示器接入/断开的自动联动）。
+                    hotkey_toggle();
                 } else if m.wparam == id2 as usize {
                     // 铺满之后的窗口可能盖住界面上的「还原」按钮，
                     // 所以必须有一个不依赖界面的还原入口

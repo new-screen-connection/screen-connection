@@ -1523,16 +1523,8 @@ fn get_power_link_preference(app: tauri::AppHandle) -> Result<bool, String> {
         .map_err(|e| format!("无法读取应用数据目录：{}", e))?
         .join("power-link-enabled");
     match std::fs::read_to_string(path) {
-        Ok(value) => {
-            let on = value.trim() == "1";
-            // 同步到进程级开关：全局快捷键 Ctrl+Alt+L 依赖它做门控
-            platform::set_power_link_on(on);
-            Ok(on)
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            platform::set_power_link_on(false);
-            Ok(false)
-        }
+        Ok(value) => Ok(value.trim() == "1"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(format!("读取电源联动偏好失败：{}", error)),
     }
 }
@@ -1551,8 +1543,6 @@ fn set_power_link_preference(app: tauri::AppHandle, enabled: bool) -> Result<(),
         if enabled { "1" } else { "0" },
     )
     .map_err(|e| format!("保存电源联动偏好失败：{}", e))?;
-    // 同步到进程级开关：全局快捷键 Ctrl+Alt+L 依赖它做门控
-    platform::set_power_link_on(enabled);
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.eval(&format!("window.applyPowerLinkUiState({})", enabled));
     }
